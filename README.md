@@ -2,7 +2,6 @@
 
 A private, single-user automation platform that acts as your personal AI intermediary. Talk to it via text or voice, and it handles your WhatsApp messages, emails, and reminders — so you never have to open those apps manually.
 
----
 
 ## What It Does
 
@@ -19,7 +18,6 @@ You open this web app instead of opening WhatsApp or Gmail. You speak or type a 
 | "What reminders do I have today?" | Lists all scheduled reminders |
 | "Cancel the reminder about assignment" | Deletes that reminder |
 
----
 
 ## Architecture Overview
 
@@ -42,7 +40,7 @@ You open this web app instead of opening WhatsApp or Gmail. You speak or type a 
            │                      │
            ▼                      ▼
 ┌──────────────────┐   ┌─────────────────────────────┐
-│  CLAUDE AI (NLP) │   │    PYTHON FASTAPI BACKEND    │
+│  GROQ (NLP)      │   │    PYTHON FASTAPI BACKEND    │
 │                  │   │                              │
 │  Parses intent:  │   │  WhatsApp   →  whatsapp-web  │
 │  - send_whatsapp │◄──│  Email      →  SMTP/Gmail    │
@@ -59,7 +57,6 @@ You open this web app instead of opening WhatsApp or Gmail. You speak or type a 
 └─────────────────────────────────────────────────────┘
 ```
 
----
 
 ## Tech Stack
 
@@ -79,10 +76,9 @@ You open this web app instead of opening WhatsApp or Gmail. You speak or type a 
 | Email | **smtplib** (Gmail SMTP) | No paid API needed |
 | Scheduler | **APScheduler** | In-process job scheduling |
 | Database | **SQLite** (via SQLAlchemy) | Zero setup, personal scale |
-| AI / NLP | **Claude API** (Anthropic) | Understands natural language commands |
+| AI / NLP | **Groq API** | Understands natural language commands and rewrites responses |
 | Speech-to-Text | **OpenAI Whisper** (local or API) | Converts your voice to text |
 
----
 
 ## Project Structure (Planned)
 
@@ -99,7 +95,7 @@ automation/
 ├── backend/                      # Python FastAPI backend
 │   ├── main.py                   # FastAPI app entry point
 │   ├── ai/
-│   │   └── parser.py             # Claude API — parse intent from text
+│   │   └── groq.py               # Groq API — parse intent and polish responses
 │   ├── actions/
 │   │   ├── whatsapp.py           # Send WhatsApp messages
 │   │   ├── email.py              # Send emails
@@ -117,7 +113,6 @@ automation/
 └── README.md
 ```
 
----
 
 ## How a Command Flows (Step by Step)
 
@@ -128,10 +123,10 @@ automation/
 2. If voice → Web Speech API converts to text in-browser
 3. Text is POST'd to /api/chat (Next.js)
 4. Next.js forwards it to FastAPI backend
-5. FastAPI sends text to Claude API:
+5. FastAPI sends text to Groq API:
      "User said: remind me at 11 PM to start my assignment
       Extract: { action, target_contact, message, time }"
-6. Claude returns structured JSON:
+6. Groq returns structured JSON:
      { "action": "set_reminder", "message": "start my assignment", "time": "23:00" }
 7. FastAPI stores reminder in SQLite
 8. APScheduler registers a job for 23:00
@@ -143,14 +138,15 @@ automation/
 
 ```
 1. Same steps 1-6
-2. Claude returns:
+2. Groq returns:
      { "action": "send_whatsapp", "contact": "Shubham", "message": "let's have tea at 6", "send_at": "now" }
 3. FastAPI looks up "Shubham" in contacts.json → gets phone number
 4. pywhatkit/whatsapp bridge sends message via WhatsApp Web
 5. Chat UI confirms: "WhatsApp sent to Shubham"
 ```
 
----
+The backend exposes `POST /chat/process` for Groq-powered intent parsing and response polishing.
+
 
 ## Security (Single-User Design)
 
@@ -163,7 +159,7 @@ Since this is only for you, security is kept simple but solid:
 - **Local SQLite** — your data never leaves your machine (unless deployed)
 - **Optional: IP whitelist** — if deployed, restrict to your IP only
 
----
+
 
 ## Environment Variables Needed
 
@@ -176,7 +172,7 @@ BOT_PASSWORD_HASH=bcrypt_hash_of_your_password
 NEXTAUTH_SECRET=random_secret_string
 
 # AI
-ANTHROPIC_API_KEY=sk-ant-...
+GROQ_API_KEY=...
 
 # Email (Gmail)
 GMAIL_USER=your@gmail.com
@@ -189,7 +185,6 @@ OPENAI_API_KEY=sk-...   # only if using Whisper API (not local)
 BACKEND_URL=http://localhost:8000
 ```
 
----
 
 ## Deployment Options
 
@@ -202,13 +197,12 @@ BACKEND_URL=http://localhost:8000
 
 > For WhatsApp automation: The service needs to stay running (not serverless) so the WhatsApp Web session stays active.
 
----
 
 ## Feature Roadmap
 
 ### Phase 1 — Core (Build First)
 - [ ] Chat UI with text input
-- [ ] Claude NLP intent parser
+- [ ] Groq NLP intent parser
 - [ ] WhatsApp send (immediate)
 - [ ] Reminder system (set, list, cancel)
 - [ ] Login / auth
@@ -225,7 +219,6 @@ BACKEND_URL=http://localhost:8000
 - [ ] Chat history / log viewer
 - [ ] "What did I send Shubham last week?" (message history)
 
----
 
 ## Limitations to Know Upfront
 
@@ -237,7 +230,6 @@ BACKEND_URL=http://localhost:8000
 | **Gmail SMTP** | Requires "App Password" from Google (2FA must be enabled). Standard Gmail limits apply. |
 | **Reminders** | Stored in-memory scheduler — if the backend restarts, it reloads jobs from SQLite automatically. |
 
----
 
 ## Quick Start (After Build)
 
@@ -257,6 +249,5 @@ npm run dev
 # Login with your password → start chatting
 ```
 
----
 
 *This is a private, single-user system. Built for personal productivity.*
