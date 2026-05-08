@@ -20,9 +20,13 @@ def _messages_for_intent(user_message: str) -> list[dict[str, str]]:
             "content": (
                 "You are an intent parser for a personal automation chatbot. "
                 "Return only valid JSON with these keys: "
-                "action, target, subject, body, message, response, confidence, metadata. "
+                "action, contact, to, subject, body, message, response, confidence, metadata. "
                 "Use action values like send_whatsapp, send_email, greet, unknown. "
-                "If the user asks for messaging or email, extract the target and message/body. "
+                "For send_whatsapp: extract 'contact' (recipient name) and 'message' (the text to send). "
+                "For send_email: extract 'to' (recipient email), 'subject', and 'body'. "
+                "When composing an email body, expand the user's request into a clear, polite, "
+                "and descriptive draft using only the details provided. Add a greeting and a closing. "
+                "Keep facts faithful and do not invent specifics. "
                 "metadata should be an object. Do not wrap the JSON in markdown."
             ),
         },
@@ -39,7 +43,12 @@ def _messages_for_response(user_message: str, draft_response: str) -> list[dict[
             "role": "system",
             "content": (
                 "You rewrite chatbot replies for a personal automation app. "
-                "Keep the answer concise, natural, and accurate. "
+                "Choose the response format based on the user's message type. "
+                "If it is logistics (time, venue, address, schedule, deadline), reply as short bullet points "
+                "with only the necessary facts. "
+                "If it needs explanation (requests, complaints, apologies, updates, proposals), reply in a "
+                "longer, descriptive paragraph (4-7 sentences). "
+                "Keep it natural, helpful, and accurate. "
                 "Do not add facts that are not present in the draft. "
                 "Return plain text only."
             ),

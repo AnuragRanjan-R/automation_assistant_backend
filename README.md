@@ -148,6 +148,25 @@ automation/
 The backend exposes `POST /chat/process` for Groq-powered intent parsing and response polishing.
 
 
+## Local Speech-to-Text Service
+
+This repo includes a lightweight FastAPI STT endpoint that runs Whisper locally via Transformers and exposes `POST /stt`.
+
+**Run it:**
+
+```bash
+uvicorn main:app --reload --port 8000
+```
+
+**API contract:**
+
+- `POST /stt`
+- Body: `multipart/form-data` with `file=<audio.wav>`
+- Response: `{ "text": "..." }`
+
+> If port 8000 is already in use, run on another port (e.g. 8001) and update the Next.js `/api/stt` proxy accordingly.
+
+
 ## Security (Single-User Design)
 
 Since this is only for you, security is kept simple but solid:
