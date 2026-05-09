@@ -37,21 +37,27 @@ def _messages_for_intent(user_message: str) -> list[dict[str, str]]:
     ]
 
 
-def _messages_for_response(user_message: str, draft_response: str) -> list[dict[str, str]]:
+def _messages_for_response(user_message: str, draft_response: str, important: bool = False) -> list[dict[str, str]]:
+    if important:
+        system_content = (
+            "You rewrite chatbot replies for a personal automation app. "
+            "This conversation is IMPORTANT (errors, failures, delivery confirmations, apologies, or urgent requests). "
+            "Provide a clear, helpful, and slightly expanded explanation so the user understands what happened and next steps. "
+            "Use a concise paragraph (3-6 sentences) and include any actionable next steps. "
+            "Do not invent facts that are not present in the draft. Return plain text only."
+        )
+    else:
+        system_content = (
+            "You rewrite chatbot replies for a personal automation app. "
+            "By default, keep replies concise: one short sentence or 1-2 bullet points summarizing the outcome or next step. "
+            "Only expand the reply when the conversation is important (errors, failures, deliveries, apologies, or explicit user requests for detail). "
+            "Do not add facts that are not present in the draft. Return plain text only."
+        )
+
     return [
         {
             "role": "system",
-            "content": (
-                "You rewrite chatbot replies for a personal automation app. "
-                "Choose the response format based on the user's message type. "
-                "If it is logistics (time, venue, address, schedule, deadline), reply as short bullet points "
-                "with only the necessary facts. "
-                "If it needs explanation (requests, complaints, apologies, updates, proposals), reply in a "
-                "longer, descriptive paragraph (4-7 sentences). "
-                "Keep it natural, helpful, and accurate. "
-                "Do not add facts that are not present in the draft. "
-                "Return plain text only."
-            ),
+            "content": system_content,
         },
         {
             "role": "user",
@@ -111,5 +117,31 @@ async def parse_chat_intent(user_message: str) -> dict[str, Any]:
 
 
 async def polish_chat_response(user_message: str, draft_response: str) -> str:
-    refined_response = await _chat_completions(_messages_for_response(user_message, draft_response), temperature=0.4)
+    # Auto-detect whether the conversation is important and needs an expanded explanation.
+    combined = f"{user_message}\n{draft_response}".lower()
+    important_keywords = [
+        "error",
+        "failed",
+        "unable",
+        "could not",
+        "couldn't",
+        "exception",
+        "issue",
+        "problem",
+        "urgent",
+        "apolog",
+        "apology",
+        "delivered",
+        "not delivered",
+        "failed to",
+        "connection",
+        "blocked",
+        "cannot",
+        "can't",
+    ]
+
+    important = any(k in combined for k in important_keywords)
+
+    messages = _messages_for_response(user_message, draft_response, important=important)
+    refined_response = await _chat_completions(messages, temperature=0.4)
     return refined_response.strip()
